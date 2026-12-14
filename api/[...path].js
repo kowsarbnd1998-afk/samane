@@ -311,7 +311,7 @@ export default async function handler(req, res) {
   // Vercel may not populate req.query.path consistently for catch-all routes.
   // Prefer the original request pathname; fall back to the catch-all query value.
   const requestUrl = new URL(req.url || "/", "http://localhost");
-  const pathname = requestUrl.pathname.replace(/\\/+$/, "") || "/";
+  const pathname = requestUrl.pathname.replace(/\/+$/, "") || "/";
   const pathnameSegments = pathname.startsWith("/api/")
     ? pathname.slice(5).split("/").filter(Boolean)
     : [];
