@@ -308,11 +308,22 @@ function readJsonBody(req) {
 export default async function handler(req, res) {
   res.setHeader("cache-control", "no-store");
 
-  const raw = req.query.path;
-  const segments = (Array.isArray(raw) ? raw : raw ? String(raw).split("/") : []).filter(Boolean);
+  // Vercel may not populate req.query.path consistently for catch-all routes.
+  // Prefer the original request pathname; fall back to the catch-all query value.
+  const requestUrl = new URL(req.url || "/", "http://localhost");
+  const pathname = requestUrl.pathname.replace(/\\/+$/, "") || "/";
+  const pathnameSegments = pathname.startsWith("/api/")
+    ? pathname.slice(5).split("/").filter(Boolean)
+    : [];
+  const raw = req.query && req.query.path;
+  const querySegments = (Array.isArray(raw) ? raw : raw ? String(raw).split("/") : []).filter(Boolean);
+  const segments =
+    pathnameSegments.length && !pathnameSegments.includes("[...path]")
+      ? pathnameSegments
+      : querySegments;
   const path = "/api/" + segments.join("/");
   const method = req.method || "GET";
-  const url = new URL(req.url || path, "http://localhost");
+  const url = requestUrl;
 
   if (method === "OPTIONS") {
     res.setHeader("access-control-allow-methods", "GET,PUT,POST");
